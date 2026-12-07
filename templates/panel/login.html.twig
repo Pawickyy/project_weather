@@ -1,0 +1,15 @@
+{% extends 'base.html.twig' %}
+{% block title %}Logowanie · Pogodynka{% endblock %}
+{% block body %}
+<div class="login-layout">
+    <div><h1>Pogodynka</h1>
+    <form method="post" action="{{ path('panel_login') }}" class="login-card" data-turbo="false">
+        <h2>Logowanie do panelu</h2>
+        {% if error %}<p role="alert">Nie udało się zalogować. Sprawdź adres e-mail i hasło.</p>{% endif %}
+        <label>Adres e-mail<input name="_username" type="email" autocomplete="username" value="{{ email }}" required autofocus></label>
+        <label>Hasło<input name="_password" type="password" autocomplete="current-password" required></label>
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token('panel_signin') }}">
+        <button>Zaloguj się</button><a href="{{ path('weather_home') }}">Powrót do pogody</a>
+    </form></div>
+</div>
+{% endblock %}

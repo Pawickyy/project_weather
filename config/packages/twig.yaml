@@ -1,5 +1,10 @@
+parameters:
+    env(WEATHER_DEMO): '0'
+
 twig:
     file_name_pattern: '*.twig'
+    globals:
+        weather_demo: '%env(bool:WEATHER_DEMO)%'
 
 when@test:
     twig:

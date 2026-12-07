@@ -1,0 +1,17 @@
+{% extends 'base.html.twig' %}
+{% block title %}{{ section.title }} · Pogodynka{% endblock %}
+{% block body %}
+<main class="panel-shell" data-turbo="false">
+<header class="panel-head d-flex align-items-center justify-content-between">
+<a href="{{ path('weather_home') }}"><strong>◉ &nbsp; Pogodynka</strong></a>
+<div class="account"><span>{{ app.user.name }} <small>{{ is_granted('ROLE_ADMIN') ? 'Administrator' : 'Meteorolog' }}</small></span>
+<form action="{{ path('panel_logout') }}" method="post"><input type="hidden" name="_csrf_token" value="{{ csrf_token('panel_signout') }}"><button>Wyloguj</button></form></div>
+</header>
+<div class="panel-body"><nav aria-label="Sekcje panelu">
+{% set links = is_granted('ROLE_ADMIN') ? {'users':'Użytkownicy'} : {'stations':'Stacje','forecasts':'Pogoda'} %}
+{% for key,label in links %}<a href="{{ path('panel_list',{section:key}) }}" {% if section.value == key %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+</nav><section class="panel-content">
+{% for message in app.flashes('notice') %}<p role="status">{{ message }}</p>{% endfor %}
+{% block content %}{% endblock %}
+</section></div></main>
+{% endblock %}

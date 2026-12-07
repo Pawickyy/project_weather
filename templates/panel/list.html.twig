@@ -1,0 +1,33 @@
+{% extends 'panel/base.html.twig' %}
+{% block content %}
+<h1>{{ section.title }}</h1>
+<div class="panel-tools">
+<form method="get" action="{{ path('panel_list',{section:section.value}) }}">
+    <input name="q" type="search" aria-label="Szukaj w tabeli" placeholder="Szukaj…" value="{{ q }}">
+    {% if section.value == 'forecasts' %}
+        <select name="status" aria-label="Status prognozy">
+            {% for value,label in {'':'Wszystkie statusy','approved':'Zatwierdzone','pending':'Niezatwierdzone'} %}
+                <option value="{{ value }}" {{ status == value ? 'selected' }}>{{ label }}</option>
+            {% endfor %}
+        </select>
+    {% endif %}
+    <button>Szukaj</button>
+</form>
+<a class="primary" href="{{ path('panel_new',{section:section.value}) }}">+ Dodaj</a></div>
+{% set columns = {users:['E-mail','Nazwa','Rola','Status'], stations:['Kod','Długość','Szerokość','Status'], forecasts:['Termin','Miejscowość','Temperatura','Status']} %}
+<div class="panel-table" tabindex="0"><table><thead><tr><th>ID</th>{% for col in columns[section.value] %}<th>{{ col }}</th>{% endfor %}<th>Akcje</th></tr></thead>
+<tbody>{% for row in rows %}<tr><td>{{ row.id }}</td>
+{% if section.value == 'users' %}<td>{{ row.email }}</td><td>{{ row.name }}</td><td>{{ row.role == 'admin' ? 'Administrator' : 'Meteorolog' }}</td>
+{% elseif section.value == 'stations' %}<td>{{ row.code }}</td><td>{{ row.longitude }}</td><td>{{ row.latitude }}</td>
+{% else %}<td>{{ row.forecast_at|date('d.m.Y H:i','Europe/Warsaw') }}</td><td>{{ row.place_name }}</td><td>{{ row.temperature_c|number_format(1, ',') }} °C</td>{% endif %}
+<td>{{ section.value == 'forecasts' ? (row.approved ? 'Zatwierdzona' : 'Do zatwierdzenia') : (row.active ? 'Aktywne' : 'Nieaktywne') }}</td>
+<td><div class="row-actions">
+{% if section.value == 'forecasts' %}
+{% if not row.approved %}<form method="post" action="{{ path('panel_approve',{id:row.id}) }}"><input type="hidden" name="_token" value="{{ csrf_token('approve-'~row.id) }}"><button title="Zatwierdź" aria-label="Zatwierdź">✓</button></form>{% endif %}
+<a href="{{ path('panel_preview',{id:row.id}) }}" title="Podgląd" aria-label="Podgląd">⌕</a>{% endif %}
+<a href="{{ path('panel_edit',{section:section.value,id:row.id}) }}" title="Edytuj" aria-label="Edytuj">✎</a>
+<form method="post" action="{{ path('panel_delete',{section:section.value,id:row.id}) }}" onsubmit="return confirm('Usunąć ten wpis?')"><input type="hidden" name="_token" value="{{ csrf_token('delete-'~section.value~'-'~row.id) }}"><button title="Usuń" aria-label="Usuń">×</button></form>
+</div></td></tr>{% else %}<tr><td colspan="6">{{ q ? 'Brak wyników wyszukiwania.' : 'Brak wpisów.' }}</td></tr>{% endfor %}</tbody></table></div>
+{% set filters = {section:section.value,q:q,status:status ?: null} %}
+{% if pages > 1 %}<div class="pager">{% if page > 1 %}<a href="{{ path('panel_list',filters|merge({page:page-1})) }}">← Poprzednia</a>{% endif %} {{ page }} / {{ pages }} {% if page < pages %}<a href="{{ path('panel_list',filters|merge({page:page+1})) }}">Następna →</a>{% endif %}</div>{% endif %}
+{% endblock %}

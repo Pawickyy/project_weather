@@ -1,0 +1,49 @@
+.login-layout { min-height: 100svh; display: grid; place-items: center; padding: 20px }
+.login-layout > div { width: min(100%, 390px) }
+.login-layout h1 { text-align: center; margin-bottom: 24px }
+.login-card, .panel-shell { background: #fbfcf7; border: 1px solid #c5d1c9; border-radius: 22px }
+.login-card { display: grid; gap: 18px; padding: clamp(24px, 5vw, 40px) }
+.login-card h2 { margin: 0 }
+.login-card label, .record-form label { display: block; font-size: 14px; font-weight: 600 }
+.login-card input, .record-form input, .record-form select { margin-top: 5px; width: 100%; padding: 10px 14px; border: 1px solid #b6c8c0; border-radius: 12px; font: inherit }
+.login-card a { text-align: center; font-size: 14px; color: #35584c }
+.login-card button, .panel-shell button, .panel-shell .primary { cursor: pointer; border: 1px solid #b6c8c0; border-radius: 10px; padding: 8px 14px; font: inherit; background: #fff; color: #244b3e }
+.login-card button, .panel-shell .primary { background: #315e4f; color: white; text-decoration: none }
+.panel-shell { display: flex; flex-direction: column; width: 100%; min-height: 100dvh; margin: 0; padding: 0; border: 0; border-radius: 0 }
+.panel-head { border-bottom: 1px solid #d2dfd5; padding: 14px 22px; margin: 0 }
+.panel-shell a { color: #315e4f }
+.panel-head a, .panel-body nav a { text-decoration: none }
+.account, .panel-tools, .panel-tools form, .row-actions, .pager { display: flex; align-items: center; gap: 8px }
+.account { text-align: right }
+.account small { display: block }
+.panel-body { flex: 1; display: grid; grid-template-columns: clamp(175px,16vw,260px) minmax(0,1fr) }
+.panel-body nav { background: #edf3ee; padding: 18px 10px }
+.panel-body nav a { display: block; border-radius: 10px; padding: 10px 14px }
+.panel-body nav a[aria-current] { background: #d3e4d8; font-weight: bold }
+.panel-content { padding: clamp(14px,3vw,32px); min-width: 0 }
+.panel-content h1 { font-size: 30px; margin: 0 0 20px }
+.panel-tools { justify-content: space-between; margin-bottom: 18px }
+.panel-tools form { flex: 1 }
+.panel-tools select { padding: 10px 12px; font: inherit; color: inherit; background: white; border: 1px solid #b6c8c0; border-radius: 10px }
+.panel-tools input { min-width: 0; width: min(100%,450px); padding: 10px 16px }
+.panel-tools .primary { white-space: nowrap }
+.panel-table { max-height: max(45vh,calc(100dvh - 260px)); overflow: auto; border: 1px solid #cedbd2; border-radius: 12px }
+.panel-table table { width: 100%; border-collapse: separate; border-spacing: 0; white-space: nowrap; font-size: 14px }
+.panel-table td,.panel-table th { padding: 10px 12px; border-bottom: 1px solid #e1e9e1; text-align: left }
+.panel-table th { position: sticky; top: 0; background: #e7efe7 }
+.row-actions a,.row-actions button { display: inline-grid; place-items: center; width: 32px; height: 32px; border: 1px solid #c5d5c9; background: white; border-radius: 8px; padding: 0; font-size: 18px; text-decoration: none }
+.record-form { max-width: 460px }
+.record-form label { margin-top: 12px }
+.record-form input[type=checkbox] { width: auto }
+.record-form .panel-tools, .pager { margin-top: 18px; justify-content: flex-start }
+.preview div { padding: 10px 0; border-bottom: 1px solid #d5ded5 }
+@media (max-width: 650px) {
+    .panel-body { grid-template-columns: 1fr; align-content: start }
+    .panel-body nav { display: flex; padding: 8px }
+    .panel-head { padding: 10px }
+    .panel-head, .panel-tools, .panel-tools form { flex-wrap: wrap }
+    .panel-tools form { flex-basis: 100%; min-width: 0 }
+    .panel-tools input { flex: 1 1 100%; width: 100% }
+    .account { max-width: 100%; min-width: 0; overflow-wrap: anywhere }
+    .account span { font-size: 13px }
+}

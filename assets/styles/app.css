@@ -1,3 +1,48 @@
-body {
-    background-color: skyblue;
+* { box-sizing: border-box }
+body { margin: 0; background: #e8eee8; color: #172f30; font: 16px/1.45 "Segoe UI", sans-serif }
+main { width: min(760px, 94%); margin-block: 32px; padding: clamp(18px, 4vw, 46px); background: #fbfcf7; border: 1px solid #c5d1c9; border-radius: 22px }
+header,dl div { gap: 14px }
+header { margin-bottom: 20px }
+header strong { font-size: 22px; letter-spacing: -.05em }
+small,dt,footer { color: #526a66 }
+.search { z-index: 1 }
+input { padding: 14px 20px; border: 1px solid #b6c8c0; border-radius: 30px; background: white; font: inherit }
+.results:not(:empty) { background: white; padding: 10px; border: 1px solid #b6c8c0; border-radius: 12px }
+.results a { display: block; padding: 8px; color: inherit }
+.today { display: flow-root; margin-top: 20px; border-radius: 18px; padding: 26px; background: linear-gradient(120deg,#d9eae0,#eaf1dd) }
+.weather-scene { float: right; width: min(46%, 300px); margin: 0 0 10px 12px; text-align: right }
+.weather-scene .weather-image { width: 150px; height: 150px }
+.weather-scene figcaption { color: #435f59; margin-top: 6px; font-size: 12px }
+h1 { margin: 6px 0; font-size: clamp(32px,6vw,48px); line-height: 1.15; overflow-wrap: anywhere }
+.reading { gap: 40px }
+.reading>strong { font-size: 64px; line-height: 1 }
+dl { margin: 8px 0; font-size: 14px }
+dd { font-weight: bold }
+p { margin: 8px 0 }
+.hours { grid-template-columns: repeat(5,1fr) }
+.hours div + div { border-left: 1px solid #d5ded5 }
+.hours span,.hours b { display: block }
+.hours span { color: #517b72; font-size: 22px }
+h2 { font-size: 19px; margin: 22px 0 6px }
+.day-card { margin: 9px 0; border: 1px solid #d2dfd5; border-radius: 15px; background: #fff }
+.day-card summary { grid-template-columns: auto 1fr auto auto; gap: clamp(6px,2vw,16px); padding: 12px; cursor: pointer; list-style: none }
+.day-card summary::-webkit-details-marker { display: none }
+.day-card summary:hover, .day-card[open] { background: #f2f7f1; border-radius: 15px }
+.day-card time[datetime] { display: grid; min-width: 43px; padding: 5px; background: #dcebe3; border-radius: 9px; text-align: center; font-size: 11px; line-height: 1.15; text-transform: uppercase }
+.day-card time b { font-size: 20px }
+.range { font-weight: 650; font-variant-numeric: tabular-nums }
+.range small { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .06em }
+.range i { width: clamp(20px,7vw,72px); height: 5px; border-radius: 5px; background: linear-gradient(90deg,#85b9bf,#e7bd77) }
+.chevron { text-align: center; width: 24px }
+details[open] .chevron { transform: rotate(180deg) }
+.day-hours { scrollbar-color: #749d8f #dde9df; scroll-snap-type: x proximity; list-style: none; margin: 0 12px 12px; padding: 0 0 8px }
+.day-hours li { flex: 0 0 100px; justify-items: center; gap: 3px; padding: 10px 6px; background: #fff; border-radius: 9px; scroll-snap-align: start }
+.day-hours time, .day-hours small { font-size: 11px; color: #48635e }
+.day-card p { padding: 0 12px 12px }
+@media (max-width: 520px) {
+    .weather-scene { float: none; width: 100%; margin: 0 0 12px }
+    .range i { display: none }
 }
+footer { margin-top: 22px; font-size: 12px }
+footer a { color: inherit }
+.demo-note { margin-bottom: 12px }

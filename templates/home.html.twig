@@ -1,0 +1,84 @@
+{% extends 'base.html.twig' %}
+{% block title %}{{ location.name }} · Pogodynka{% endblock %}
+{% macro temp(value) %}{{ value is null ? '—' : value|round ~ '°' }}{% endmacro %}
+{% macro weatherImage(observation, hour) %}
+    {% set animation = hour >= 6 and hour < 18 ? 'day' : 'night' %}
+    {% set label = 'Bez opadów' %}
+    {% if observation.precipitation_mm > 0 %}
+        {% set animation = observation.temperature_c <= 0 ? 'snowy-4' : 'rainy-4' %}
+        {% set label = observation.temperature_c <= 0 ? 'Możliwy śnieg' : 'Deszcz' %}
+    {% elseif observation.wind_kmh >= 20 %}
+        {% set animation = 'cloudy' %}
+        {% set label = 'Wiatr' %}
+    {% endif %}
+    <img class="weather-image d-block mx-auto mw-100 object-fit-contain" width="64" height="64" alt="{{ label }}"
+         src="https://www.amcharts.com/lib/images/weather/animated/{{ animation }}.svg">
+{% endmacro %}
+{% block body %}
+<main class="mx-auto">
+<header class="d-flex align-items-center justify-content-between"><strong>◉ &nbsp; Pogodynka</strong><a href="{{ path('panel_home') }}">{{ app.user ? 'Panel' : 'Zaloguj się' }}</a></header>
+<section class="search position-relative" data-controller="places" data-places-url-value="{{ path('weather_home') }}">
+<input class="w-100" aria-label="Wyszukaj miejscowość" type="search" autocomplete="off" placeholder="Wyszukaj miejscowość…" data-action="input->places#search keydown.esc->places#clear">
+<div class="results position-absolute w-100" data-places-target="results" aria-live="polite"></div>
+</section>
+{% set today = days|first %}
+{% set temps = today.temperatures|default([]) %}
+<section class="today">
+{% if weather_demo %}<small class="demo-note d-block fw-semibold">Dane demonstracyjne · symulacja pomiarów stacji</small>{% endif %}
+{% set observation = current ?? last %}
+{% if observation %}
+    {% set scene = observation.precipitation_mm > 0 ? (observation.temperature_c <= 0 ? 'snow' : 'rain') : (observation.wind_kmh >= 20 ? 'wind' : 'calm') %}
+    {% set descriptions = {rain: 'Deszcz', snow: 'Możliwy śnieg', wind: 'Wiatr', calm: 'Spokojnie, bez opadów'} %}
+    <figure class="weather-scene {{ scene }}">
+        {{ _self.weatherImage(observation, (current ? 'now' : last.observed_at)|date('G', 'Europe/Warsaw')) }}
+        <figcaption>{{ current ? '' : 'Ostatni pomiar · ' }}{{ descriptions[scene] }}</figcaption>
+    </figure>
+{% endif %}
+<small>DZIŚ &nbsp; / &nbsp; {{ (days|keys|first)|date('d.m.Y') }}</small>
+<h1>{{ location.name }}</h1>
+<div class="reading d-flex align-items-center"><strong>{{ _self.temp(current.temperature_c ?? null) }}</strong>
+<dl>{% for label,value in {'Min': temps ? min(temps) : null,'Śr': temps ? temps|reduce((a,v) => a+v,0)/temps|length : null,'Max': temps ? max(temps) : null} %}<div class="d-flex align-items-center justify-content-between"><dt>{{ label }}</dt><dd>{{ _self.temp(value) }}</dd></div>{% endfor %}</dl></div>
+<p>{{ current ? (current.precipitation_mm > 0 ? 'Weź parasol' : 'Bez opadów') : 'Brak świeżych pomiarów' }}</p>
+{% if current is null and last %}<small>Ostatni pomiar w okolicy · {{ last.observed_at|date('d.m.Y H:i', 'Europe/Warsaw') }} · {{ _self.temp(last.temperature_c) }}</small>{% endif %}
+</section>
+<section class="hours d-grid text-center my-3" aria-label="Prognoza godzinowa">
+    {% for hour in ['10:00','13:00','16:00','19:00','22:00'] %}
+        {% set item = today.hours[hour] ?? null %}
+        <div><small>{{ hour }}</small>
+            {% if item %}{{ _self.weatherImage(item, hour|slice(0, 2)) }}{% endif %}
+            <b>{{ _self.temp(item.temperature_c ?? null) }}</b>
+        </div>
+    {% endfor %}
+</section>
+<h2>Kolejne dni</h2>
+{% set weekdays = ['Niedziela','Poniedziałek','Wtorek','Środa','Czwartek','Piątek','Sobota'] %}
+{% set months = ['sty','lut','mar','kwi','maj','cze','lip','sie','wrz','paź','lis','gru'] %}
+{% for date,day in days|slice(1,3,true) %}
+    <details class="day-card">
+        <summary class="d-grid align-items-center">
+            <time datetime="{{ date }}"><b>{{ date|date('d') }}</b>{{ months[date|date('n') - 1] }}</time>
+            <strong>{{ loop.first ? 'Jutro' : weekdays[date|date('w')] }}</strong>
+            {% if day.temperatures is defined %}
+                <span class="range d-flex align-items-center gap-2"><span><small>Min</small>{{ _self.temp(min(day.temperatures)) }}</span>
+                <i aria-hidden="true"></i><span><small>Max</small>{{ _self.temp(max(day.temperatures)) }}</span></span>
+            {% else %}<small>Brak prognozy</small>{% endif %}
+            <span class="chevron" aria-hidden="true">⌄</span>
+        </summary>
+        {% if day.temperatures is defined %}
+            <ul class="day-hours d-flex gap-2 overflow-x-auto" tabindex="0" aria-label="Prognoza co trzy godziny na {{ date|date('d.m') }}">
+            {% for h in range(0, 21, 3) %}
+                {% set hour = '%02d:00'|format(h) %}
+                {% set item = day.hours[hour] ?? null %}
+                <li class="d-grid align-content-start"><time>{{ hour }}</time>
+                    {% if item %}{{ _self.weatherImage(item, h) }}
+                        <strong>{{ _self.temp(item.temperature_c) }}</strong>
+                        <small>Opady {{ item.precipitation_mm|number_format(1, ',') }} mm</small>
+                    {% else %}<small>Brak danych</small>{% endif %}
+                </li>
+            {% endfor %}</ul>
+        {% else %}<p>Potrzebne są pomiary dla tej samej godziny z co najmniej trzech dni w ostatnim tygodniu, ze stacji w promieniu 150 km.</p>{% endif %}
+    </details>
+{% endfor %}
+<footer>Pomiary lokalnych stacji · Miejscowości: <a href="https://open-meteo.com/">Open-Meteo</a> / GeoNames · Animacje: <a href="https://www.amcharts.com/free-animated-svg-weather-icons/">amCharts</a></footer>
+</main>
+{% endblock %}

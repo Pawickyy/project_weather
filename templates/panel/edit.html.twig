@@ -1,0 +1,8 @@
+{% extends 'panel/base.html.twig' %}
+{% block content %}
+<h1>{{ id ? 'Edytuj' : 'Dodaj' }} · {{ section.title }}</h1>
+{{ form_start(form,{attr:{class:'record-form'}}) }}
+{{ form_widget(form) }}
+<div class="panel-tools"><button class="primary">Zapisz</button><a href="{{ path('panel_list',{section:section.value}) }}">Anuluj</a></div>
+{{ form_end(form) }}
+{% endblock %}

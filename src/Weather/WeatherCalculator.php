@@ -37,7 +37,7 @@ final readonly class WeatherCalculator
      *
      * @return list<array{forecast_at: string, history_days: int, conditions: array<string, float>|null}>
      */
-    public function forecast(float $latitude, float $longitude, ?\DateTimeImmutable $at = null): array
+    public function forecast(float $latitude, float $longitude, ?\DateTimeImmutable $at = null, bool $includeToday = false): array
     {
         $timezone = new \DateTimeZone('Europe/Warsaw');
         $at = ($at ?? new \DateTimeImmutable())->setTimezone($timezone);
@@ -85,12 +85,28 @@ final readonly class WeatherCalculator
         $forecast = [];
         $start = $today->modify('+1 day');
         $end = $start->modify('+3 days');
-        for ($time = $start; $time < $end; $time = $time->add(new \DateInterval('PT1H'))) {
+        for ($time = $includeToday ? $today : $start; $time < $end; $time = $time->add(new \DateInterval('PT1H'))) {
             $forecast[] = ['forecast_at' => $time->format(DATE_ATOM)]
                 + ($profiles[$time->format('H')] ?? ['history_days' => 0, 'conditions' => null]);
         }
 
         return $forecast;
+    }
+
+    public function latestNearbyObservation(float $latitude, float $longitude): ?array
+    {
+        $stations = $this->nearbyStations($latitude, $longitude);
+        if ([] === $stations) {
+            return null;
+        }
+
+        $sample = $this->connection->fetchAssociative(
+            'SELECT observed_at, temperature_c, wind_kmh, precipitation_mm FROM weather_samples WHERE station_id IN (?) ORDER BY julianday(observed_at) DESC, id DESC LIMIT 1',
+            [array_keys($stations)],
+            [\Doctrine\DBAL\ArrayParameterType::INTEGER],
+        );
+
+        return $sample ?: null;
     }
 
     /** @return array<int, float> */

@@ -1,0 +1,7 @@
+{% extends 'panel/base.html.twig' %}
+{% block content %}
+<h1>{{ row.place_name }}</h1>
+<p>{{ row.forecast_at|date('d.m.Y H:i','Europe/Warsaw') }} · {{ row.approved ? 'Zatwierdzona' : 'Do zatwierdzenia' }}</p>
+<dl class="preview">{% for label,value in {'Temperatura':row.temperature_c~' °C','Opady':row.precipitation_mm~' mm','Wiatr':row.wind_kmh~' km/h','Wilgotność':row.humidity_percent~' %','Współrzędne':row.latitude~', '~row.longitude} %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}</dl>
+<a href="{{ path('panel_list',{section:'forecasts'}) }}">← Pogoda</a>
+{% endblock %}
