@@ -2,7 +2,11 @@
 
 namespace App\Tests;
 
+use App\Entity\Forecast;
 use App\Entity\ForecastApproval;
+use App\Entity\ForecastLocation;
+use App\Entity\Station;
+use App\Entity\User;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
@@ -41,13 +45,78 @@ final class PanelTest extends WebTestCase
         unlink($this->path);
     }
 
+    public function testEntitiesRoundTripOnExistingSchema(): void
+    {
+        $manager = self::getContainer()->get(EntityManagerInterface::class);
+        $location = new ForecastLocation(12.34567, 23.45678, 'Test');
+        $manager->persist($location);
+        $forecast = new Forecast(new \DateTimeImmutable('2026-12-14T12:00:00+01:00'), $location, -2.5, 75, 12, 0);
+        $station = new Station('TEST-ORM', 52, 21);
+        $user = new User('orm@example.org', password_hash('example', PASSWORD_DEFAULT), 'Test', 'admin', false);
+        $manager->persist($user);
+        $manager->persist($station);
+        $manager->persist($forecast);
+        $manager->flush();
+        $manager->clear();
+
+        $stored = $manager->find(Forecast::class, $forecast->id);
+        self::assertSame('2026-12-14T11:00:00Z', $stored->forecastAt);
+        self::assertSame($location->id, $stored->location->id);
+        self::assertSame(-2.5, $stored->temperatureC);
+        self::assertSame('TEST-ORM', $manager->find(Station::class, $station->id)->code);
+        $account = $manager->find(User::class, $user->id);
+        self::assertFalse($account->active);
+        self::assertTrue(password_verify('example', $account->getPassword()));
+    }
+
     private function signIn(string $role): void
     {
         $this->client->request('GET', '/login');
         $this->client->submitForm('Zaloguj się', ['_username' => $role.'@example.org', '_password' => 'test-password-12']);
         self::assertResponseRedirects();
         $this->client->request('GET', '/panel');
-        self::assertResponseRedirects('/panel/'.('admin' === $role ? 'users' : 'stations'));
+        self::assertResponseIsSuccessful();
+    }
+
+    public function testApprovedForecastOverridesStationOnlyForItsTime(): void
+    {
+        $manager = self::getContainer()->get(EntityManagerInterface::class);
+        $location = new ForecastLocation(52.12345, 19.12345, 'Test');
+        $station = new Station('PUBLIC-TEST', $location->latitude, $location->longitude);
+        $time = (new \DateTimeImmutable('today', new \DateTimeZone('Europe/Warsaw')))->setTime(12, 0);
+        $forecast = new Forecast($time, $location, 27, 60, 12, 1);
+        $pending = new Forecast($time->modify('+3 hours'), $location, 42, 60, 12, 1);
+        foreach ([$station, $location, $forecast, $pending] as $entity) {
+            $manager->persist($entity);
+        }
+        $manager->flush();
+        $manager->persist(new ForecastApproval($forecast->id));
+        $manager->flush();
+        foreach ([1, 2, 3] as $days) {
+            foreach ([12, 15] as $hour) {
+                $observed = $time->modify("-$days days")->setTime($hour, 0);
+                $manager->getConnection()->insert('weather_samples', [
+                    'station_id' => $station->id, 'observed_at' => gmdate('Y-m-d\TH:i:s\Z', $observed->getTimestamp()),
+                    'temperature_c' => 11, 'humidity_percent' => 50, 'wind_kmh' => 5, 'precipitation_mm' => 0,
+                ]);
+            }
+        }
+        $this->client->request('GET', '/?name=Test&latitude=52.12345&longitude=19.12345');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('main > .hours li:nth-child(5)', '27°');
+        self::assertSelectorTextContains('main > .hours li:nth-child(5)', 'Meteorolog');
+        self::assertSelectorTextContains('main > .hours li:nth-child(6)', '11°');
+    }
+
+    public function testDashboardRequiresLoginAndShowsOnlyAllowedSections(): void
+    {
+        $this->client->request('GET', '/panel');
+        self::assertResponseRedirects('http://localhost/login');
+        $this->signIn('meteorologist');
+        $this->client->request('GET', '/panel');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('body', 'Stacje pomiarowe');
+        self::assertSelectorNotExists('a[href="/panel/users"]');
     }
 
     public function testAdminCanManageUsersOnly(): void
@@ -62,6 +131,43 @@ final class PanelTest extends WebTestCase
         self::assertSelectorTextContains('tbody', 'new@example.org');
         $this->client->request('GET', '/panel/stations');
         self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testAdminCannotDemoteOrDeleteOwnAccount(): void
+    {
+        $this->signIn('admin');
+        $url = '/panel/users?q=admin%40example.org';
+        $this->client->request('GET', $url);
+        $this->client->clickLink('✎');
+        $this->client->submitForm('Zapisz', ['panel_record[role]' => 'meteorologist']);
+        self::assertSelectorTextContains('form.record-form', 'Nie możesz odebrać sobie dostępu');
+        $page = $this->client->request('GET', $url);
+        $this->client->submit($page->filter('button[title="Usuń"]')->form());
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('tbody', 'admin@example.org');
+    }
+
+    public function testStationWithMeasurementsCannotBeDeletedButCanBeDisabled(): void
+    {
+        $this->signIn('meteorologist');
+        $db = self::getContainer()->get(Connection::class);
+        $db->insert('weather_stations', ['code' => 'WITH-HISTORY', 'latitude' => 51, 'longitude' => 18]);
+        $id = $db->lastInsertId();
+        $db->insert('weather_samples', [
+            'station_id' => $id, 'observed_at' => '2026-12-10T12:00:00Z',
+            'temperature_c' => 3, 'humidity_percent' => 80, 'wind_kmh' => 4, 'precipitation_mm' => 0,
+        ]);
+        $url = '/panel/stations?q=WITH-HISTORY';
+        $page = $this->client->request('GET', $url);
+        $this->client->submit($page->filter('button[title="Usuń"]')->form());
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('body', 'Stacja ma zapisane pomiary');
+        $this->client->request('GET', $url);
+        $this->client->clickLink('✎');
+        $this->client->submitForm('Zapisz', ['panel_record[active]' => false]);
+        $this->client->request('GET', $url);
+        self::assertSelectorTextContains('tbody', 'Nieaktywne');
+        self::assertSame(1, self::getContainer()->get(Connection::class)->fetchOne('SELECT COUNT(*) FROM weather_samples WHERE station_id = ?', [$id]));
     }
 
     public function testMeteorologistCanAddEditAndRemoveAStation(): void
@@ -108,8 +214,14 @@ final class PanelTest extends WebTestCase
         $this->client->submitForm('Zapisz', ['panel_record[temperature_c]' => '3']);
         $this->client->followRedirect();
         self::assertSelectorTextContains('tbody', 'Do zatwierdzenia');
-        $this->client->request('GET', '/panel/forecasts?status=pending');
+        $page = $this->client->request('GET', '/panel/forecasts?status=pending&q=Krak');
         self::assertSelectorTextContains('tbody', 'Do zatwierdzenia');
+        $this->client->submit($page->filter('button[title="Zatwierdź"]')->form());
+        $page = $this->client->request('GET', '/panel/forecasts?status=approved&q=Krak');
+        $this->client->submit($page->filter('button[title="Usuń"]')->form());
+        $this->client->request('GET', '/panel/forecasts?q=Krak');
+        self::assertSelectorTextContains('tbody', 'Brak wyników');
+        self::assertSame(0, self::getContainer()->get(EntityManagerInterface::class)->getRepository(ForecastApproval::class)->count([]));
         $this->client->submitForm('Wyloguj');
         $this->client->request('GET', '/panel/stations');
         self::assertResponseRedirects('http://localhost/login');

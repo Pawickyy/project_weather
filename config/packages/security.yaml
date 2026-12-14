@@ -21,7 +21,7 @@ security:
                 check_path: panel_login
                 enable_csrf: true
                 csrf_token_id: panel_signin
-                default_target_path: panel_home
+                default_target_path: panel
             logout:
                 path: panel_logout
                 target: panel_login

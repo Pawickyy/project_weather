@@ -11,20 +11,13 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\{Request, Response};
 use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
-use Symfony\Component\Routing\Attribute\Route;
+use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminRoute;
 use Symfony\Component\Security\Http\Attribute\{CurrentUser, IsGranted};
 
-#[Route('/panel')]
 #[IsGranted('IS_AUTHENTICATED_FULLY')]
 final class PanelController extends AbstractController
 {
-    #[Route('', name: 'panel_home', methods: ['GET'])]
-    public function home(): Response
-    {
-        return $this->redirectToRoute('panel_list', ['section' => $this->isGranted('ROLE_ADMIN') ? 'users' : 'stations']);
-    }
-
-    #[Route('/{section}', name: 'panel_list', methods: ['GET'])]
+    #[AdminRoute('/{section<users|stations|forecasts>}', name: 'list', options: ['methods' => ['GET']])]
     public function listing(Section $section, PanelRecords $records, #[MapQueryParameter] string $q = '', #[MapQueryParameter] int $page = 1, #[MapQueryParameter] string $status = ''): Response
     {
         $this->authorize($section);
@@ -32,8 +25,8 @@ final class PanelController extends AbstractController
         return $this->render('panel/list.html.twig', $records->listing($section, $q, $page, $status) + compact('section', 'q', 'status'));
     }
 
-    #[Route('/{section}/new', name: 'panel_new', methods: ['GET', 'POST'])]
-    #[Route('/{section}/{id<\d+>}/edit', name: 'panel_edit', methods: ['GET', 'POST'])]
+    #[AdminRoute('/{section<users|stations|forecasts>}/new', name: 'new', options: ['methods' => ['GET', 'POST']])]
+    #[AdminRoute('/{section<users|stations|forecasts>}/{id<\d+>}/edit', name: 'edit', options: ['methods' => ['GET', 'POST']])]
     public function edit(Section $section, Request $request, PanelRecords $records, #[CurrentUser] Account $actor, ?int $id = null): Response
     {
         $this->authorize($section);
@@ -61,7 +54,7 @@ final class PanelController extends AbstractController
         return $this->render('panel/edit.html.twig', compact('section', 'form', 'id'));
     }
 
-    #[Route('/{section}/{id<\d+>}/delete', name: 'panel_delete', methods: ['POST'])]
+    #[AdminRoute('/{section<users|stations|forecasts>}/{id<\d+>}/delete', name: 'delete', options: ['methods' => ['POST']])]
     public function delete(Section $section, int $id, Request $request, PanelRecords $records, #[CurrentUser] Account $actor): Response
     {
         $this->authorize($section);
@@ -76,14 +69,14 @@ final class PanelController extends AbstractController
         return $this->redirectToRoute('panel_list', ['section' => $section->value], 303);
     }
 
-    #[Route('/forecasts/{id<\d+>}', name: 'panel_preview', methods: ['GET'])]
+    #[AdminRoute('/forecasts/{id<\d+>}', name: 'preview', options: ['methods' => ['GET']])]
     #[IsGranted('ROLE_METEOROLOGIST')]
     public function preview(int $id, PanelRecords $records): Response
     {
         return $this->render('panel/preview.html.twig', ['section' => Section::Forecasts, 'row' => $records->get(Section::Forecasts, $id)]);
     }
 
-    #[Route('/forecasts/{id<\d+>}/approve', name: 'panel_approve', methods: ['POST'])]
+    #[AdminRoute('/forecasts/{id<\d+>}/approve', name: 'approve', options: ['methods' => ['POST']])]
     #[IsGranted('ROLE_METEOROLOGIST')]
     public function approve(int $id, Request $request, PanelRecords $records): Response
     {

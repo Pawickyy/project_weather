@@ -19,10 +19,6 @@ h1 { margin: 6px 0; font-size: clamp(32px,6vw,48px); line-height: 1.15; overflow
 dl { margin: 8px 0; font-size: 14px }
 dd { font-weight: bold }
 p { margin: 8px 0 }
-.hours { grid-template-columns: repeat(5,1fr) }
-.hours div + div { border-left: 1px solid #d5ded5 }
-.hours span,.hours b { display: block }
-.hours span { color: #517b72; font-size: 22px }
 h2 { font-size: 19px; margin: 22px 0 6px }
 .day-card { margin: 9px 0; border: 1px solid #d2dfd5; border-radius: 15px; background: #fff }
 .day-card summary { grid-template-columns: auto 1fr auto auto; gap: clamp(6px,2vw,16px); padding: 12px; cursor: pointer; list-style: none }
@@ -46,3 +42,6 @@ details[open] .chevron { transform: rotate(180deg) }
 footer { margin-top: 22px; font-size: 12px }
 footer a { color: inherit }
 .demo-note { margin-bottom: 12px }
+.search a:focus-visible, .results a:hover { background: #e6f3eb; border-radius: 8px; outline: 2px solid #34735f }
+.approved { padding: 2px 6px; background: #d7eee1; border-radius: 8px; font-weight: 600 }
+.today + h2 + .day-hours { margin: 0 }

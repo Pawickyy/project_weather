@@ -2,6 +2,8 @@
 
 namespace App\Panel;
 
+use App\Entity\{Forecast, Station, User};
+
 enum Section: string
 {
     case Users = 'users';
@@ -17,12 +19,12 @@ enum Section: string
         };
     }
 
-    public function table(): string
+    public function entity(): string
     {
         return match ($this) {
-            self::Users => 'app_users',
-            self::Stations => 'weather_stations',
-            self::Forecasts => 'forecast_values',
+            self::Users => User::class,
+            self::Stations => Station::class,
+            self::Forecasts => Forecast::class,
         };
     }
 }

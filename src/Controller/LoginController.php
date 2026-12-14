@@ -13,7 +13,7 @@ final class LoginController extends AbstractController
     public function login(AuthenticationUtils $auth): Response
     {
         if ($this->getUser()) {
-            return $this->redirectToRoute('panel_home');
+            return $this->redirectToRoute('panel');
         }
 
         return $this->render('panel/login.html.twig', ['email' => $auth->getLastUsername(), 'error' => $auth->getLastAuthenticationError()]);

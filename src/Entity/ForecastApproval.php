@@ -8,7 +8,10 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Table(name: 'forecast_approvals')]
 class ForecastApproval
 {
-    #[ORM\Id]
-    #[ORM\Column]
-    private int $forecastId;
+    public function __construct(
+        #[ORM\Id]
+        #[ORM\Column]
+        private int $forecastId,
+    ) {
+    }
 }

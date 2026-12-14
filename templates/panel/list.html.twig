@@ -1,6 +1,6 @@
 {% extends 'panel/base.html.twig' %}
-{% block content %}
-<h1>{{ section.title }}</h1>
+{% block records %}
+
 <div class="panel-tools">
 <form method="get" action="{{ path('panel_list',{section:section.value}) }}">
     <input name="q" type="search" aria-label="Szukaj w tabeli" placeholder="Szukaj…" value="{{ q }}">

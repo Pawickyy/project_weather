@@ -2,9 +2,10 @@
 
 namespace App\Command;
 
+use App\Entity\User;
 use App\Security\Account;
-use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\{Argument, AsCommand};
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -13,7 +14,7 @@ use Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactoryInterface;
 #[AsCommand(name: 'app:account:create', description: 'Tworzy konto panelu z losowym hasłem.')]
 final readonly class CreateAccountCommand
 {
-    public function __construct(private Connection $db, private PasswordHasherFactoryInterface $hashers)
+    public function __construct(private EntityManagerInterface $manager, private PasswordHasherFactoryInterface $hashers)
     {
     }
 
@@ -26,7 +27,9 @@ final readonly class CreateAccountCommand
         }
         $password = bin2hex(random_bytes(12));
         try {
-            $this->db->insert('app_users', ['email' => $email, 'name' => $name, 'role' => $role, 'password' => $this->hashers->getPasswordHasher(Account::class)->hash($password)]);
+            $hash = $this->hashers->getPasswordHasher(Account::class)->hash($password);
+            $this->manager->persist(new User($email, $hash, $name, $role));
+            $this->manager->flush();
         } catch (UniqueConstraintViolationException) {
             $output->writeln('Konto już istnieje.');
 

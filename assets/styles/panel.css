@@ -9,7 +9,7 @@
 .login-card a { text-align: center; font-size: 14px; color: #35584c }
 .login-card button, .panel-shell button, .panel-shell .primary { cursor: pointer; border: 1px solid #b6c8c0; border-radius: 10px; padding: 8px 14px; font: inherit; background: #fff; color: #244b3e }
 .login-card button, .panel-shell .primary { background: #315e4f; color: white; text-decoration: none }
-.panel-shell { display: flex; flex-direction: column; width: 100%; min-height: 100dvh; margin: 0; padding: 0; border: 0; border-radius: 0 }
+.panel-shell { display: flex; flex-direction: column; width: 100%; color: #172f30; padding: 14px; margin: 0; border: 0; border-radius: 0 }
 .panel-head { border-bottom: 1px solid #d2dfd5; padding: 14px 22px; margin: 0 }
 .panel-shell a { color: #315e4f }
 .panel-head a, .panel-body nav a { text-decoration: none }

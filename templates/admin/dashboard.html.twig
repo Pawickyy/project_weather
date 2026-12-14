@@ -1,0 +1,17 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+{% block content_title %}Panel · {{ app.user.name }}{% endblock %}
+{% block main %}
+    <div class="d-flex flex-wrap gap-3">
+        {% if is_granted('ROLE_ADMIN') %}
+            <a class="btn btn-primary" href="{{ path('panel_list', {section: 'users'}) }}">Zarządzaj użytkownikami</a>
+        {% endif %}
+        {% if is_granted('ROLE_METEOROLOGIST') %}
+            <a class="btn btn-primary" href="{{ path('panel_list', {section: 'stations'}) }}">Stacje pomiarowe</a>
+            <a class="btn btn-secondary" href="{{ path('panel_list', {section: 'forecasts'}) }}">Prognozy pogody</a>
+        {% endif %}
+        <form action="{{ path('panel_logout') }}" method="post">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('panel_signout') }}">
+            <button class="btn btn-secondary">Wyloguj</button>
+        </form>
+    </div>
+{% endblock %}
