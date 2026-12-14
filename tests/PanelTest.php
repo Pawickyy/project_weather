@@ -118,6 +118,10 @@ final class PanelTest extends WebTestCase
         self::assertSelectorTextContains('main > .hours li:nth-child(5)', '27°');
         self::assertSelectorTextContains('main > .hours li:nth-child(5)', 'Meteorolog');
         self::assertSelectorTextContains('main > .hours li:nth-child(6)', '11°');
+        $this->client->request('GET', '/?name=Inna&latitude=52.124&longitude=19.123');
+        self::assertSelectorNotExists('.approved');
+        $this->client->request('GET', '/?name=Test&latitude=52.17&longitude=19.123');
+        self::assertSelectorNotExists('.approved');
     }
 
     public function testDashboardRequiresLoginAndShowsOnlyAllowedSections(): void
@@ -210,7 +214,7 @@ final class PanelTest extends WebTestCase
         $this->client->request('GET', '/panel/forecasts/new');
         $this->client->submitForm('Zapisz', [
             'panel_record[place_name]' => 'Kraków', 'panel_record[latitude]' => '50.06', 'panel_record[longitude]' => '19.94',
-            'panel_record[forecast_at]' => '2026-12-08T09:00', 'panel_record[temperature_c]' => '2',
+            'panel_record[forecast_at]' => (new \DateTimeImmutable('tomorrow', new \DateTimeZone('Europe/Warsaw')))->format('Y-m-d').'T09:15', 'panel_record[temperature_c]' => '2',
             'panel_record[humidity_percent]' => '70', 'panel_record[wind_kmh]' => '10', 'panel_record[precipitation_mm]' => '0',
         ]);
         self::assertResponseRedirects('/panel/forecasts', 303);
@@ -223,6 +227,13 @@ final class PanelTest extends WebTestCase
         self::assertSelectorTextContains('tbody', 'Brak wyników');
         $this->client->request('GET', '/panel/forecasts?q=Krak&status=approved');
         self::assertSelectorTextContains('tbody', 'Zatwierdzona');
+        $this->client->clickLink('⌕');
+        $this->client->clickLink('Zobacz na stronie pogody');
+        self::assertSelectorTextContains('details .approved', 'Meteorolog');
+        $this->client->request('GET', '/?name=Krak%C3%B3w&latitude=50.06143&longitude=19.93658');
+        self::assertSelectorTextContains('details li[id^="forecast-"]', '09:15');
+        self::assertSelectorTextContains('details li[id^="forecast-"]', '2°');
+        $this->client->request('GET', '/panel/forecasts?q=Krak&status=approved');
         $this->client->clickLink('✎');
         $this->client->submitForm('Zapisz', ['panel_record[temperature_c]' => '3']);
         $this->client->followRedirect();

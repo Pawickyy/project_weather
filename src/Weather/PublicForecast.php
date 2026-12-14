@@ -7,6 +7,8 @@ use Doctrine\ORM\EntityManagerInterface;
 
 final readonly class PublicForecast
 {
+    private const float PLACE_RADIUS_KM = 5.0;
+
     public function __construct(private WeatherCalculator $calculator, private EntityManagerInterface $manager)
     {
     }
@@ -24,19 +26,36 @@ final readonly class PublicForecast
         }
 
         $approved = $this->manager->getRepository(Forecast::class)->createQueryBuilder('f')
-            ->join('f.location', 'l')
+            ->join('f.location', 'l')->addSelect('l')
             ->join(ForecastApproval::class, 'a', 'WITH', 'a.forecastId = f.id')
-            ->where('l.latitude = :lat AND l.longitude = :lon')
+            // A bounding box covering 5 km throughout Poland. Check the actual distance below.
+            ->where('l.latitude BETWEEN :south AND :north AND l.longitude BETWEEN :west AND :east')
             ->andWhere('f.forecastAt >= :start AND f.forecastAt < :end')
-            ->setParameter('lat', $location->latitude)
-            ->setParameter('lon', $location->longitude)
+            ->setParameter('south', $location->latitude - 0.05)
+            ->setParameter('north', $location->latitude + 0.05)
+            ->setParameter('west', $location->longitude - 0.08)
+            ->setParameter('east', $location->longitude + 0.08)
             ->setParameter('start', $start->setTimezone($utc)->format('Y-m-d\TH:i:s\Z'))
             ->setParameter('end', $start->modify('+4 days')->setTimezone($utc)->format('Y-m-d\TH:i:s\Z'))
-            ->orderBy('f.forecastAt', 'ASC')->getQuery()->getResult();
+            ->orderBy('f.id', 'DESC')->getQuery()->getResult();
 
+        $nearest = [];
         foreach ($approved as $forecast) {
+            $point = $forecast->location;
+            $distance = 111.195 * hypot(
+                $point->latitude - $location->latitude,
+                ($point->longitude - $location->longitude) * cos(deg2rad(($point->latitude + $location->latitude) / 2)),
+            );
+            if ($distance > self::PLACE_RADIUS_KM || ($distance > 0 && mb_strtolower(trim((string) $point->placeName)) !== mb_strtolower(trim($location->name)))) {
+                continue;
+            }
+            if ($distance >= ($nearest[$forecast->forecastAt] ?? INF)) {
+                continue;
+            }
+            $nearest[$forecast->forecastAt] = $distance;
             $time = (new \DateTimeImmutable($forecast->forecastAt))->setTimezone($zone);
             $days[$time->format('Y-m-d')]['hours'][$time->format('H:i')] = [
+                'id' => $forecast->id,
                 'temperature_c' => $forecast->temperatureC,
                 'humidity_percent' => $forecast->humidityPercent,
                 'wind_kmh' => $forecast->windKmh,

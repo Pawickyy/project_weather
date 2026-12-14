@@ -2,7 +2,7 @@
 {% block records %}
 <h1>{{ id ? 'Edytuj' : 'Dodaj' }} · {{ section.title }}</h1>
 {% if section.value == 'forecasts' %}
-<p>Użyj dokładnych współrzędnych z wyniku wyszukiwania na <a href="{{ path('weather_home') }}" target="_blank" rel="noopener">stronie pogody</a>. Po zatwierdzeniu prognoza pojawi się dla tej lokalizacji i godziny.</p>
+<p>Podaj nazwę i współrzędne z <a href="{{ path('weather_home') }}" target="_blank" rel="noopener">wyszukiwarki</a>. Przy zgodnej nazwie dopuszczamy różnicę do 5 km. Strona pokazuje zatwierdzone prognozy na dziś i trzy kolejne dni.</p>
 {% endif %}
 {{ form_start(form,{attr:{class:'record-form'}}) }}
 {{ form_widget(form) }}

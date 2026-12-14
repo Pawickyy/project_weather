@@ -3,5 +3,14 @@
 <h1>{{ row.place_name }}</h1>
 <p>{{ row.forecast_at|date('d.m.Y H:i','Europe/Warsaw') }} · {{ row.approved ? 'Zatwierdzona' : 'Do zatwierdzenia' }}</p>
 <dl class="preview">{% for label,value in {'Temperatura':row.temperature_c~' °C','Opady':row.precipitation_mm~' mm','Wiatr':row.wind_kmh~' km/h','Wilgotność':row.humidity_percent~' %','Współrzędne':row.latitude~', '~row.longitude} %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}</dl>
+{% if row.approved %}
+    {% set day = row.forecast_at|date('Y-m-d', 'Europe/Warsaw') %}
+    {% set today = date('now', 'Europe/Warsaw') %}
+    {% if day >= today|date('Y-m-d', false) and day <= today|date_modify('+3 days')|date('Y-m-d', false) %}
+        <p><a href="{{ path('weather_home', {name: row.place_name, latitude: row.latitude, longitude: row.longitude, _fragment: 'forecast-' ~ row.id}) }}">Zobacz na stronie pogody</a></p>
+    {% else %}
+        <p>Termin poza zakresem strony publicznej. Pokazujemy dziś i trzy kolejne dni.</p>
+    {% endif %}
+{% endif %}
 <a href="{{ path('panel_list',{section:'forecasts'}) }}">← Pogoda</a>
 {% endblock %}

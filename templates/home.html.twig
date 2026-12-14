@@ -17,7 +17,7 @@
 {% macro slots(day) %}
 <ul class="hours day-hours d-flex gap-2 overflow-x-auto" tabindex="0" aria-label="Prognoza co trzy godziny">
     {% for hour,item in day.slots %}
-        <li class="d-grid align-content-start">
+        <li class="d-grid align-content-start"{% if item.approved|default(false) %} id="forecast-{{ item.id }}"{% endif %}>
             <time>{{ hour }}</time>
             {% if item %}
                 {{ _self.weatherImage(item, hour|slice(0, 2)) }}

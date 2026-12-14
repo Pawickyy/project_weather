@@ -45,3 +45,4 @@ footer a { color: inherit }
 .search a:focus-visible, .results a:hover { background: #e6f3eb; border-radius: 8px; outline: 2px solid #34735f }
 .approved { padding: 2px 6px; background: #d7eee1; border-radius: 8px; font-weight: 600 }
 .today + h2 + .day-hours { margin: 0 }
+.day-hours li:target { outline: 2px solid #34735f; outline-offset: -2px; background: #e6f3eb }
