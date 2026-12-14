@@ -9,7 +9,6 @@ use App\Entity\Station;
 use App\Entity\User;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\Tools\SchemaTool;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -26,9 +25,8 @@ final class PanelTest extends WebTestCase
         copy(dirname(__DIR__).'/database/pogodynka_v2.sqlite', $this->path);
         $_ENV['DATABASE_URL'] = $_SERVER['DATABASE_URL'] = 'sqlite:///'.str_replace('\\', '/', $this->path);
         $this->client = self::createClient();
-        $manager = self::getContainer()->get(EntityManagerInterface::class);
-        $manager->getConfiguration()->setUseSchemaEditorApi(true);
-        (new SchemaTool($manager))->createSchema([$manager->getClassMetadata(ForecastApproval::class)]);
+        // Keep the test clock independent of the bundled demonstration measurements.
+        (new \SQLite3($this->path))->exec('DELETE FROM weather_samples');
         foreach (['admin', 'meteorologist'] as $role) {
             self::getContainer()->get(Connection::class)->insert('app_users', ['email' => $role.'@example.org', 'name' => $role, 'role' => $role, 'password' => password_hash('test-password-12', PASSWORD_BCRYPT, ['cost' => 4])]);
         }
@@ -43,6 +41,20 @@ final class PanelTest extends WebTestCase
             $_ENV['DATABASE_URL'] = $_SERVER['DATABASE_URL'] = $this->previousUrl;
         }
         unlink($this->path);
+    }
+
+    public function testDemoReadingsAreFreshAndDoNotDuplicate(): void
+    {
+        $application = new \Symfony\Bundle\FrameworkBundle\Console\Application(self::$kernel);
+        $tester = new \Symfony\Component\Console\Tester\CommandTester($application->find('app:weather:demo'));
+        $tester->execute([]);
+        $tester->assertCommandIsSuccessful();
+        $db = self::getContainer()->get(Connection::class);
+        $count = $db->fetchOne('SELECT COUNT(*) FROM weather_samples');
+        self::assertGreaterThan(0, $count);
+        self::assertLessThan(3601, time() - strtotime($db->fetchOne('SELECT MAX(observed_at) FROM weather_samples')));
+        $tester->execute([]);
+        self::assertSame($count, $db->fetchOne('SELECT COUNT(*) FROM weather_samples'));
     }
 
     public function testEntitiesRoundTripOnExistingSchema(): void
@@ -175,11 +187,12 @@ final class PanelTest extends WebTestCase
         $this->signIn('meteorologist');
         $this->client->request('GET', '/panel/stations/new');
         $this->client->submitForm('Zapisz', [
-            'panel_record[code]' => 'TEST-STATION', 'panel_record[latitude]' => '50.06', 'panel_record[longitude]' => '19.94',
+            'panel_record[code]' => 'TEST-STATION', 'panel_record[latitude]' => '50.06143', 'panel_record[longitude]' => '19.93658',
         ]);
         self::assertResponseRedirects('/panel/stations', 303);
         $this->client->request('GET', '/panel/stations?q=TEST-STATION');
         self::assertSelectorTextContains('tbody', 'TEST-STATION');
+        self::assertSelectorTextContains('tbody', 'Kraków');
         $this->client->clickLink('✎');
         $this->client->submitForm('Zapisz', ['panel_record[code]' => 'TEST-UPDATED']);
         $page = $this->client->request('GET', '/panel/stations?q=TEST-UPDATED');

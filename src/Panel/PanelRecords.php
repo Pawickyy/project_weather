@@ -5,6 +5,7 @@ namespace App\Panel;
 use App\Entity\{Forecast, ForecastApproval, ForecastLocation, Station, User, WeatherSample};
 use App\Repository\PanelRepository;
 use App\Security\Account;
+use App\Weather\NearbyPlace;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactoryInterface;
@@ -14,13 +15,21 @@ final readonly class PanelRecords
     public function __construct(
         private EntityManagerInterface $manager,
         private PanelRepository $repository,
+        private NearbyPlace $places,
         private PasswordHasherFactoryInterface $hashers,
     ) {
     }
 
     public function listing(Section $section, string $query, int $page, string $status = ''): array
     {
-        return $this->repository->listing($section, $query, $page, $status);
+        $result = $this->repository->listing($section, $query, $page, $status);
+        if (Section::Stations === $section) {
+            foreach ($result['rows'] as $index => $row) {
+                $result['rows'][$index]['nearby'] = $this->places->nearest($row['latitude'], $row['longitude']);
+            }
+        }
+
+        return $result;
     }
 
     public function get(Section $section, int $id): array

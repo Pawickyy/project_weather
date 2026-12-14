@@ -1,5 +1,5 @@
 parameters:
-    env(WEATHER_DEMO): '0'
+    env(WEATHER_DEMO): '1'
 
 twig:
     file_name_pattern: '*.twig'
